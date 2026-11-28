@@ -10,7 +10,7 @@ export class Batch {
   add(geo: THREE.BufferGeometry, mat: THREE.Material, matrix?: THREE.Matrix4) {
     const g = geo.index ? geo.toNonIndexed() : geo.clone()
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2))
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k)
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(k)) g.deleteAttribute(k)
     if (matrix) g.applyMatrix4(matrix)
     g.computeBoundingBox()
     const c = g.boundingBox!.getCenter(new THREE.Vector3())

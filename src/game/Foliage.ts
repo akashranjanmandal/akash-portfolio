@@ -193,36 +193,57 @@ export class Forest {
   }
 }
 
-/** a clump of grass: three crossed cards with a painted blade texture */
+/** a clump of grass: crossed cards with a painted blade texture (tapered blades, dark roots, dry tips) and a gentle wind sway */
+const grassTime = { value: 0 }
 function grassClump() {
+  const W = 256
+  const H = 256
   const cv = document.createElement('canvas')
-  cv.width = cv.height = 128
+  cv.width = W
+  cv.height = H
   const g = cv.getContext('2d')!
-  for (let i = 0; i < 90; i++) {
-    const x = 4 + Math.random() * 120
-    const h = 40 + Math.random() * 86
-    const lean = (Math.random() - 0.5) * 30
-    const k = Math.random()
-    // dry olive to fresh green, darker at the root
-    const grd = g.createLinearGradient(0, 128, 0, 128 - h)
-    grd.addColorStop(0, `rgb(${40 + k * 20}, ${55 + k * 25}, ${25 + k * 10})`)
-    grd.addColorStop(1, `rgb(${105 + k * 50}, ${125 + k * 45}, ${55 + k * 20})`)
+  let seed = 11
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  for (let i = 0; i < 150; i++) {
+    const x = 8 + rnd() * (W - 16)
+    const h = 40 + Math.pow(rnd(), 1.7) * 206
+    const lean = (rnd() - 0.5) * 70
+    const w = 2.2 + rnd() * 3
+    const k = rnd()
+    const grd = g.createLinearGradient(0, H, 0, H - h)
+    grd.addColorStop(0, `rgb(${22 + k * 14}, ${38 + k * 18}, ${14 + k * 8})`)
+    grd.addColorStop(0.55, `rgb(${58 + k * 36}, ${98 + k * 46}, ${30 + k * 16})`)
+    grd.addColorStop(1, `rgb(${120 + k * 70}, ${150 + k * 50}, ${62 + k * 24})`)
     g.fillStyle = grd
     g.beginPath()
-    g.moveTo(x - 1.4, 128)
-    g.quadraticCurveTo(x + lean * 0.3, 128 - h * 0.6, x + lean, 128 - h)
-    g.lineTo(x + 1.4, 128)
+    g.moveTo(x - w, H)
+    g.quadraticCurveTo(x - w * 0.5 + lean * 0.2, H - h * 0.6, x + lean, H - h)
+    g.quadraticCurveTo(x + w * 0.5 + lean * 0.2, H - h * 0.6, x + w, H)
     g.fill()
   }
   const tex = new THREE.CanvasTexture(cv)
   tex.colorSpace = THREE.SRGBColorSpace
-  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 })
+  tex.anisotropy = 4
+  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85 })
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uWind = grassTime
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uWind;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+        float sway = sin(uWind * 1.6 + ip.x * 0.45 + ip.z * 0.31) * 0.6 + sin(uWind * 3.1 + ip.x * 1.7) * 0.25;
+        transformed.x += sway * position.y * position.y * 0.55;
+        transformed.z += sway * position.y * position.y * 0.3;`,
+      )
+  }
   const parts: THREE.BufferGeometry[] = []
-  for (let k = 0; k < 3; k++) parts.push(new THREE.PlaneGeometry(0.55, 0.3).translate(0, 0.15, 0).rotateY((k * Math.PI) / 3))
+  for (let k = 0; k < 4; k++) parts.push(new THREE.PlaneGeometry(0.7, 0.4).translate(0, 0.2, 0).rotateY((k * Math.PI) / 4 + 0.2))
   const geo = mergeGeometries(parts)!
   // bend normals upwards so the cards shade like a lawn, not like walls
   const n = geo.attributes.normal as THREE.BufferAttribute
-  for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * 0.3, 1, n.getZ(i) * 0.3)
+  for (let i = 0; i < n.count; i++) n.setXYZ(i, n.getX(i) * 0.25, 1, n.getZ(i) * 0.25)
   geo.normalizeNormals()
   return { geo, mat }
 }
@@ -234,10 +255,11 @@ export class GrassField {
   private clump = grassClump()
   private lastCell = ''
   private pending = false
-  constructor(private grassy: (x: number, z: number) => boolean, private perCell: number, private y: number, private radius = 60) {}
+  constructor(private grassy: (x: number, z: number) => boolean, private perCell: number, private y: number | ((x: number, z: number) => number), private radius = 60, private tint: [number, number, number] = [0.22, 0.4, 0.4]) {}
 
   update(player: THREE.Vector3) {
     if (this.perCell <= 0) return
+    grassTime.value = performance.now() / 1000
     const C = 30
     const cell = `${Math.floor(player.x / 10)},${Math.floor(player.z / 10)}`
     if (cell === this.lastCell && !this.pending) return
@@ -268,15 +290,15 @@ export class GrassField {
       const x = (cx + rnd()) * C
       const z = (cz + rnd()) * C
       if (!this.grassy(x, z)) continue
-      const s = 0.7 + rnd() * 0.8
-      m.push(new THREE.Matrix4().compose(new THREE.Vector3(x, this.y, z), q.setFromAxisAngle(up, rnd() * 6.28), new THREE.Vector3(s, s * (0.8 + rnd() * 0.5), s)))
+      const s = 0.8 + rnd() * 1.0
+      m.push(new THREE.Matrix4().compose(new THREE.Vector3(x, typeof this.y === 'number' ? this.y : this.y(x, z), z), q.setFromAxisAngle(up, rnd() * 6.28), new THREE.Vector3(s, s * (0.8 + rnd() * 0.5), s)))
     }
     if (!m.length) return null
     const inst = new THREE.InstancedMesh(this.clump.geo, this.clump.mat, m.length)
     const col = new THREE.Color()
     m.forEach((mx, i) => {
       inst.setMatrixAt(i, mx)
-      inst.setColorAt(i, col.setHSL(0.2 + rnd() * 0.06, 0.25 + rnd() * 0.15, 0.55 + rnd() * 0.2))
+      inst.setColorAt(i, col.setHSL(this.tint[0] - rnd() * 0.07, 0.35 + rnd() * 0.25, this.tint[1] + rnd() * 0.25))
     })
     inst.receiveShadow = true
     inst.computeBoundingSphere()

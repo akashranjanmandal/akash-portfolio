@@ -359,7 +359,7 @@ export class World {
       if (laneDist(x, z) < 3.5) return false
       return !plots.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < p.r * p.r)
     }
-    this.grass = new GrassField(lawn, this.quality.tier === 'high' ? 800 : this.quality.tier === 'mid' ? 450 : 0, 0.17, this.quality.tier === 'high' ? 50 : 35)
+    this.grass = new GrassField(lawn, this.quality.tier === 'high' ? 1100 : this.quality.tier === 'mid' ? 700 : 0, 0.17, this.quality.tier === 'high' ? 50 : 35)
     this.group.add(this.grass.group)
     const shrubs = pick(Math.round(260 * d), offRoad, 1.4)
     const shrub = this.assets.models.get('shrub_01')?.scene

@@ -7,6 +7,7 @@ import { DISTRICTS, HIGHWAY, EDEN } from './Plan'
 import { SCALE } from '../Scale'
 import { rng } from '../../utils/math'
 import { labelTexture } from '../hills/Portal'
+import { cypress as cypress1, treeMaterial } from '../Trees'
 
 /* ──────────────────────────────────────────────────────────────
    DISTRICTS & THE HIGHWAY
@@ -769,13 +770,13 @@ function memorialGarden(c: Ctx) {
   group.add(board)
 
   // trees: a cypress avenue and shade trees round the lawns
-  const cypress = new THREE.MeshStandardMaterial({ color: '#1f4a2b', roughness: 0.95 })
+  const cypress = treeMaterial()
+  const cyp = [cypress1(9, 1.7, 1), cypress1(9, 1.6, 2), cypress1(8, 1.6, 3)]
   for (const s of [-1, 1]) {
     for (let z = -216; z > -286; z -= 10) {
-      b.add(new THREE.ConeGeometry(1.7, 9, 8), cypress, M(s * 24, 4.8, z))
-      b.add(new THREE.CylinderGeometry(0.2, 0.3, 1, 6), m.wood, M(s * 24, 0.5, z))
+      b.add(cyp[Math.abs(z) % 3], cypress, M(s * 24, 0, z, c.r() * 6.28, 1, 0.9 + c.r() * 0.3, 1))
     }
-    for (let x = 14; x < 58; x += 11) b.add(new THREE.ConeGeometry(1.6, 8, 8), cypress, M(s * x, 4.4, -343))
+    for (let x = 14; x < 58; x += 11) b.add(cyp[x % 3], cypress, M(s * x, 0, -343, c.r() * 6.28, 1, 0.9 + c.r() * 0.3, 1))
   }
   const free = (x: number, z: number) => {
     if (Math.abs(x) < 46 && z > -338 && z < -276) return false

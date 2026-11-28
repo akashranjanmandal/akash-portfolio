@@ -9,6 +9,8 @@ import { buildPortal, labelTexture } from './Portal'
 import { HB, HILLS_Z, HeightGrid, outerHeight, ROUTE, ROUTE_LENGTH, VIEW, VIEW_Y, BASECAMP, SUMMIT, START, nearestRoute } from './Route'
 import type { Spot } from '../city/Landmarks'
 import { clamp, rng, noise2, smoothstep } from '../../utils/math'
+import { GrassField } from '../Foliage'
+import { conifer, broadleaf, bush, treeMaterial } from '../Trees'
 import { ChunkedTerrain, terrainMaterial, microDetail } from '../Terrain'
 
 /* ──────────────────────────────────────────────────────────────
@@ -34,6 +36,7 @@ export class Hills {
   private cloudMats: THREE.ShaderMaterial[] = []
   private fired = new Set<HillEvent>()
   private cull = 0
+  private grass: GrassField | null = null
   /** where the tunnel puts you, and the trigger that sends you home */
   readonly arrive = { x: START.x, y: 0.6, z: HILLS_Z - 62, yaw: 0 }
   readonly returnTrigger = { x: START.x, z: HILLS_Z - 42, half: 14 }
@@ -294,52 +297,35 @@ export class Hills {
 
   private forest() {
     const density = this.quality.density
-    const paint = (g: THREE.BufferGeometry, c: THREE.Color) => {
-      const ng = g.index ? g.toNonIndexed() : g
-      const n = ng.attributes.position.count
-      const col = new Float32Array(n * 3)
-      for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3)
-      ng.setAttribute('color', new THREE.BufferAttribute(col, 3))
-      if (!ng.attributes.normal) ng.computeVertexNormals()
-      return ng
-    }
-    const conifer = (trunk: number, layers: [number, number, number, string][]) => {
-      const parts = [paint(new THREE.CylinderGeometry(0.2, 0.34, trunk, 5).translate(0, trunk / 2, 0), new THREE.Color('#3b2a1c'))]
-      for (const [rad, h, y, c] of layers) parts.push(paint(new THREE.ConeGeometry(rad, h, 8, 1).translate(0, y + h / 2, 0), new THREE.Color(c)))
-      return mergeParts(parts)
-    }
-    const blob = (rx: number, ry: number, x: number, y: number, z: number, c: string, seed: number) => {
-      const g = new THREE.IcosahedronGeometry(1, 1)
-      const p = g.attributes.position as THREE.BufferAttribute
-      for (let i = 0; i < p.count; i++) {
-        const k = 0.8 + 0.4 * noise2(p.getX(i) * 3 + seed, p.getZ(i) * 3 + p.getY(i) * 2)
-        p.setXYZ(i, p.getX(i) * rx * k + x, p.getY(i) * ry * k + y, p.getZ(i) * rx * k + z)
-      }
-      g.computeVertexNormals()
-      return paint(g, new THREE.Color(c))
-    }
-    const kinds = [
-      // spruce: tall and narrow with many tiers
-      conifer(2.2, [[2.2, 4.2, 2.6, '#14331f'], [1.9, 3.8, 4.9, '#173a22'], [1.5, 3.4, 7.0, '#1b4227'], [1.1, 3.0, 8.9, '#1f4a2b'], [0.7, 2.6, 10.6, '#245230']]),
-      // fir: a fuller, darker cone
-      conifer(2.6, [[2.8, 5.2, 2.8, '#102d1b'], [2.2, 4.6, 5.6, '#14331f'], [1.4, 3.8, 8.4, '#193c25']]),
-      // pine: a few broad flat skirts on a long bare trunk
-      conifer(5.0, [[2.6, 2.6, 5.0, '#1d4a2a'], [2.1, 2.4, 6.8, '#235430'], [1.4, 2.2, 8.4, '#2a5c35']]),
-      // broadleaf: rhododendron and oak, lighter and rounder
-      mergeParts([paint(new THREE.CylinderGeometry(0.22, 0.4, 3.2, 6).translate(0, 1.6, 0), new THREE.Color('#4a3524')), blob(2.6, 2.1, 0, 4.4, 0, '#3f6b2a', 1), blob(2.0, 1.7, 1.2, 5.4, 0.5, '#4a7a30', 5), blob(1.9, 1.6, -1.1, 5.0, -0.6, '#386328', 9)]),
-    ]
-    const shrubGeo = mergeParts([blob(1.1, 0.8, 0, 0.6, 0, '#35592a', 2), blob(0.8, 0.6, 0.8, 0.45, 0.4, '#406830', 7), blob(0.7, 0.55, -0.7, 0.4, -0.3, '#2e4f25', 12)])
     const rockGeo = (() => {
-      const g = new THREE.IcosahedronGeometry(1, 1)
+      const g = new THREE.IcosahedronGeometry(1, 2)
       const p = g.attributes.position as THREE.BufferAttribute
+      const col = new Float32Array(p.count * 3)
+      const c = new THREE.Color()
       for (let i = 0; i < p.count; i++) {
         const k = 0.7 + 0.5 * noise2(p.getX(i) * 2.3 + 4, p.getZ(i) * 2.3 + p.getY(i) * 3)
         p.setXYZ(i, p.getX(i) * k * 1.2, p.getY(i) * k * 0.7, p.getZ(i) * k)
+        c.setHSL(0.09, 0.06, 0.34 + 0.2 * noise2(p.getX(i) * 5, p.getZ(i) * 5 + p.getY(i) * 4))
+        col.set([c.r, c.g, c.b], i * 3)
       }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3))
       g.computeVertexNormals()
-      return paint(g, new THREE.Color('#7b7a76'))
+      return g
     })()
-    const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })
+    const kinds = [
+      // spruce: tall and narrow with many tiers
+      conifer({ h: 13, r: 2.4, tiers: 16, seed: 1 }),
+      conifer({ h: 11, r: 2.1, tiers: 14, seed: 2, droop: 0.45 }),
+      // fir: a fuller, darker cone
+      conifer({ h: 10, r: 3.0, tiers: 11, seed: 3, dark: '#0a2113', mid: '#16402a', light: '#2f6a45' }),
+      // pine: a long bare trunk and a few broad flat skirts
+      conifer({ h: 12, r: 2.9, tiers: 6, seed: 4, trunkH: 6, droop: 0.15, mid: '#245230', light: '#4d8447' }),
+      // broadleaf: rhododendron and oak, lighter and rounder
+      broadleaf({ h: 8, r: 3.4, seed: 5 }),
+      broadleaf({ h: 7.2, r: 3.0, seed: 6, dark: '#2c4a1c', light: '#86a83e' }),
+    ]
+    const shrubGeo = bush(3)
+    const treeMat = treeMaterial()
     const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, flatShading: true })
     const r = rng(31337)
     const CELL = 120
@@ -372,7 +358,8 @@ export class Hills {
       if (Math.hypot(lx - VIEW.x, lz - VIEW.z) < 70) continue
       // lower slopes: broadleaf and tea-country trees; higher: conifers
       const u = r()
-      const kind = y < 160 && u < 0.45 ? 3 : u < 0.5 ? 0 : u < 0.78 ? 1 : u < 0.92 ? 2 : 3
+      const lowland = y < 160 && u < 0.45
+      const kind = lowland ? 4 + Math.floor(r() * 2) : u < 0.28 ? Math.floor(r() * 2) : u < 0.6 ? 2 : u < 0.78 ? 3 : u < 0.9 ? Math.floor(r() * 2) : 4 + Math.floor(r() * 2)
       const s = 0.75 + r() * 0.8
       add(treeCells[kind], lx, lz, place(lx, y - 0.2, lz, s, 0.85 + r() * 0.45, 0.06))
     }
@@ -426,6 +413,19 @@ export class Hills {
     treeCells.forEach((cells, i) => build(cells, kinds[i], treeMat, true, 1))
     build(shrubCells, shrubGeo, treeMat, false, 0.55)
     build(rockCells, rockGeo, rockMat, false, 0.7)
+
+    // grass and wildflower tufts on the open ground round the player
+    const grassy = (x: number, z: number) => {
+      const lz = z - HILLS_Z
+      if (lz < HB.z0 + 20 || lz > HB.z1 - 20 || x < HB.x0 + 20 || x > HB.x1 - 20) return false
+      const y = this.grid.at(x, lz)
+      if (y < 3 || y > 540 || slopeAt(x, lz) > 0.75 || Math.hypot(x - VIEW.x, lz - VIEW.z) < 24) return false
+      const nr = nearestRoute(x, lz, 1)
+      return !(nr && nr.d < nr.p.w / 2 + 1.3)
+    }
+    const perCell = this.quality.tier === 'high' ? 900 : this.quality.tier === 'mid' ? 600 : 0
+    this.grass = new GrassField(grassy, perCell, (x, z) => this.grid.at(x, z - HILLS_Z) - 0.05, this.quality.tier === 'high' ? 55 : 40, [0.27, 0.3, 0.3])
+    this.group.add(this.grass.group)
   }
 
   /* ── the tunnel exit and a welcome gate ───────────────────── */
@@ -660,6 +660,7 @@ export class Hills {
   update(dt: number, t: number, cam: THREE.Vector3, focus: THREE.Vector3, haze: THREE.Color, alpenglow: number, night: number) {
     if (!this.built) return
     this.terrainChunks.update(focus, dt)
+    this.grass?.update(focus)
     this.outerChunks.update(focus, dt)
     // distance-cull pine chunks
     this.cull -= dt
@@ -699,25 +700,6 @@ function cleanNormals(g: THREE.BufferGeometry) {
   g.computeVertexNormals()
   const n = g.attributes.normal as THREE.BufferAttribute
   for (let i = 0; i < n.count; i++) if (!Number.isFinite(n.getX(i) + n.getY(i) + n.getZ(i))) n.setXYZ(i, 0, 1, 0)
-  return g
-}
-
-/** merge several non-indexed geometries that all carry position / normal / uv / color */
-function mergeParts(parts: THREE.BufferGeometry[]) {
-  let n = 0
-  for (const p of parts) n += p.attributes.position.count
-  const attrs: Record<string, Float32Array> = { position: new Float32Array(n * 3), normal: new Float32Array(n * 3), color: new Float32Array(n * 3) }
-  let o = 0
-  for (const p of parts) {
-    const c = p.attributes.position.count
-    attrs.position.set(p.attributes.position.array as Float32Array, o * 3)
-    attrs.normal.set(p.attributes.normal.array as Float32Array, o * 3)
-    attrs.color.set(p.attributes.color.array as Float32Array, o * 3)
-    o += c
-  }
-  const g = new THREE.BufferGeometry()
-  for (const [k, v] of Object.entries(attrs)) g.setAttribute(k, new THREE.BufferAttribute(v, 3))
-  g.computeBoundingSphere()
   return g
 }
 
