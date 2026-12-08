@@ -118,7 +118,7 @@ export class Engine {
     const fps = this.perfN / this.perfT
     this.perfT = 0
     this.perfN = 0
-    if (fps < 38) {
+    if (fps < 45) {
       // cheapest-to-lose first: ambient occlusion (it draws the whole scene again), then resolution, bloom, shadows
       if (this.level < 1) {
         this.level = 1

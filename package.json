@@ -2,7 +2,7 @@
   "name": "akash-the-ride",
   "private": true,
   "version": "1.0.0",
-  "description": "Akash Ranjan Mandal — an interactive 3D portfolio: a Kolkata taxi ride across a floating island in the sky.",
+  "description": "Akash Ranjan Mandal \u2014 an interactive 3D portfolio: a Kolkata taxi ride across a floating island in the sky.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "assets": "node scripts/optimize-assets.mjs",
-    "test:city": "node scripts/test-city.mjs"
+    "test:city": "node scripts/test-city.mjs",
+    "test:play": "node scripts/test-play.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",

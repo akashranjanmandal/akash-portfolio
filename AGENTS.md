@@ -62,7 +62,7 @@ Coordinates: metres, x east, z south (so -z is north), y up. Grid lines every 10
 2. Static geometry goes through `Batch` (merged per material per 100 m cell so culling works). Never add thousands of separate meshes.
 3. Terrain is `ChunkedTerrain` (150 m chunks, three LODs with skirts). Hills add an outer ring of coarse chunks for the snow ranges.
 4. Shadows update every other frame, the shadow box is 110 m, no moon shadows at night.
-5. `Engine.govern()` lowers quality automatically if fps < 38 (AO, then resolution, then bloom, then shadows) and restores resolution when there is headroom.
+5. `Engine.govern()` lowers quality automatically if fps < 45 (AO, then resolution, then bloom, then shadows) and restores resolution when there is headroom.
 6. Simplify heavy GLBs (`npx gltf-transform simplify`); supercars were 100k triangles each.
 7. Measured on a Mac in headless Chrome: mid tier ~60 fps city day and night; check again after adding anything big.
 
@@ -89,6 +89,10 @@ Coordinates: metres, x east, z south (so -z is north), y up. Grid lines every 10
 ## Testing
 
 `npm run test:city` (scripts/test-city.mjs, pass a folder to save screenshots) boots the real app in headless Chrome and asserts: map + waypoints, fps on the metro platform, no fixed object inside any train envelope, every train serves every stop, crossing gates cycle, population > 500 with all outfits, **no two solid buildings intersect**, all six metro entrances walkable up through fare control and back, a steered supercar drives ramp → ring → exit, city/hills round trip, low and high tiers, zero browser errors. Run it after any layout change.
+
+`npm run test:play` (scripts/test-play.mjs) plays one visitor session in the real app with real key presses: loader, jog/sprint speed on an open road, jump, Souvik following and hiding while driving, getting into a supercar, acceleration and live engine audio state, map (M), phone (Tab), time toggle, greetings from Suprime/Subhodeep/Harshit/Yuvraj, the project card at GOBT, Panda riding, fps at every landmark with the quality governor active, hills and back, then a phone-sized touch session. Fails on any check, page error or failed request.
+
+Physics rule learned the hard way: never make one huge cuboid. `Physics.fixedBox` now splits any box longer than 100 m into tiles, because a 610 m ground slab lost contact precision and the walking capsule sank 4 cm in and stuck in some directions (the old "movement feels bad" bug).
 
 Placement rule learned the hard way: buildings are spaced with a circle of radius `hypot(w, d) / 2` (the box's half-diagonal), never `max(w, d) / 2`, and lane houses must stay inside their block's buildable square, or corners poke into neighbours and the road under the ring.
 

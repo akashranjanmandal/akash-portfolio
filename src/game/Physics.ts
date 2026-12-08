@@ -33,7 +33,13 @@ export class Physics {
   fixedBox(x: number, y: number, z: number, hx: number, hy: number, hz: number, yaw = 0) {
     const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
     const body = this.world.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(x, y, z).setRotation(q))
-    this.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz), body)
+    // long boxes become tiles of at most 100 m: one huge cuboid loses contact precision and the walking capsule sinks in and sticks
+    const nx = Math.ceil(hx / 50)
+    const nz = Math.ceil(hz / 50)
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const desc = RAPIER.ColliderDesc.cuboid(hx / nx, hy, hz / nz).setTranslation(-hx + (2 * i + 1) * (hx / nx), 0, -hz + (2 * j + 1) * (hz / nz))
+      this.world.createCollider(desc, body)
+    }
     return body
   }
 

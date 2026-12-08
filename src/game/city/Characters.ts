@@ -49,8 +49,8 @@ function nameTag(name: string, role: string) {
   const t = new THREE.CanvasTexture(cv)
   t.colorSpace = THREE.SRGBColorSpace
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false }))
-  s.scale.set(1.7, 0.42, 1)
-  s.position.y = 2.15
+  s.scale.set(1.2, 0.3, 1)
+  s.position.y = 2.05
   s.renderOrder = 2
   return s
 }
@@ -284,7 +284,11 @@ export class Characters {
       this.rideBody.setNextKinematicRotation(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0)))
       this.greet(this.panda, this.ride.position.distanceTo(pp), t)
     }
-    for (const p of this.people) p.tag.visible = p.root.getWorldPosition(this.tmp).distanceTo(pp) < 16
+    // a label helps you find someone; once they are beside you it only covers the view
+    for (const p of this.people) {
+      const d = p.root.getWorldPosition(this.tmp).distanceTo(pp)
+      p.tag.visible = d > 3 && d < 16
+    }
   }
 
   private greet(p: Person, d: number, t: number, every = 45) {
