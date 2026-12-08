@@ -197,6 +197,11 @@ export class World {
     this.howrah = new Howrah(this.physics, this.town.mats)
     this.traffic = new Traffic(this.physics, this.quality.tier === 'low' ? 6 : 12)
     this.traffic.park(kerbSpots(PLOTS.map((p) => plotFrame(p)), 14), this.physics)
+    // taxi ranks: yellow Ambassadors waiting at Howrah's forecourt and outside Sealdah
+    const rank: [number, number, number][] = []
+    for (let i = 0; i < 6; i++) for (const z of [18, 30, -18, -30]) rank.push([-350 + i * 4.2, z, 0])
+    for (let i = 0; i < 8; i++) for (const x of [70, 170]) rank.push([x + i * 5.5, 411, Math.PI / 2])
+    this.traffic.park(rank, this.physics)
     this.group.add(this.traffic.group)
     this.group.add(this.howrah.group)
     this.landmarks = new Landmarks(this.physics, this.town.mats, this.assets.images, this.assets.models, this.quality.tier === 'high' ? 4 : this.quality.tier === 'mid' ? 3 : 2)

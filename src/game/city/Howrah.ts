@@ -42,7 +42,7 @@ export class Howrah {
     const tA = RIVER.x + 32
     const tB = RIVER.x - 32
     // Straight chords transfer the suspended centre span to the two riverbank towers.
-    const profile = [[0, 9], [16, 11.5], [28, 20], [33, 18.5], [48, 10.3], [72, 10.3], [87, 18.5], [92, 20], [104, 11.5], [120, 9]]
+    const profile = [[0, 9], [16, 13], [28, 30], [33, 26], [48, 12], [72, 12], [87, 26], [92, 30], [104, 13], [120, 9]]
     const yTop = (x: number) => {
       const d = x0 - x
       const i = Math.max(1, profile.findIndex(([at]) => at >= d))
@@ -93,7 +93,7 @@ export class Howrah {
       parts.push(strut(new THREE.Vector3(tx, 10, -half), new THREE.Vector3(tx, 20, half), 0.35))
       parts.push(strut(new THREE.Vector3(tx, 10, half), new THREE.Vector3(tx, 20, -half), 0.35))
     }
-    const steel = new THREE.MeshStandardMaterial({ color: '#7d8590', roughness: 0.55, metalness: 0.6 })
+    const steel = new THREE.MeshStandardMaterial({ color: '#8a8d8f', roughness: 0.75, metalness: 0.3 })
     const truss = new THREE.Mesh(mergeGeometries(parts.map((p) => { for (const k of Object.keys(p.attributes)) if (!['position', 'normal'].includes(k)) p.deleteAttribute(k); return p }))!, steel)
     truss.castShadow = true
     truss.receiveShadow = true
@@ -195,6 +195,8 @@ export class Howrah {
   private station(m: Materials, physics: Physics) {
     const b = new Batch()
     const { x, z } = STATION
+    // the forecourt: paving from the station front to the embankment, as at the real Howrah
+    b.box(46, 0.04, 96, m.paving, M(x + 34, 0.02, z), 3)
     const at = (lx: number, ly: number, lz: number) => M(x + lx, ly, z + lz, Math.PI / 2)
     b.box(90, 11, 22, m.redBrick, at(0, 5.5, 0), 2)
     b.box(91, 0.6, 23, m.trim, at(0, 11.3, 0))

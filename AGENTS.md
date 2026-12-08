@@ -11,7 +11,7 @@ npm run typecheck      # tsc --noEmit (run before every commit)
 npm run build          # typecheck + vite build into dist/
 ```
 
-- Debug page: `http://localhost:5173/debug/game.html` sets `document.title = 'ready'` and exposes `window.__game` (player, engine, env, world, vehicles, `travel('hills')`). `?quality=high|mid|low` forces a tier. Set `__game.engine.perfWarm = 1e9` to freeze the auto quality governor while profiling.
+- Debug page: `http://localhost:5173/debug/game.html` (if 5173 is taken by another project, run `npx vite --port 5199 --strictPort`) sets `document.title = 'ready'` and exposes `window.__game` (player, engine, env, world, vehicles, `travel('hills')`). `?quality=high|mid|low` forces a tier. Set `__game.engine.perfWarm = 1e9` to freeze the auto quality governor while profiling.
 - The full app exposes `window.__app` in dev or with `?debug`.
 - Visual tests were done with headless Chrome through `playwright-core` (`channel: 'chrome'`, `--use-angle=metal`): teleport the player with `g.player.teleport(new THREE.Vector3(x, y, z))`, set `g.player.yaw` (0 faces -z/north, 1.57 faces -x/west), screenshot.
 - Deploy draft: `npm run build && npx netlify-cli deploy --dir=dist --site=5ff69fa5-c0d7-4175-b3ce-463b868a525a --alias=open-world` (https://open-world--akash-jsx.netlify.app). Production is the same command with `--prod` (https://akash-jsx.netlify.app). Git remote: github.com/akashranjanmandal/akash-portfolio.
@@ -98,7 +98,7 @@ Placement rule learned the hard way: buildings are spaced with a circle of radiu
 - Portals to friends' worlds (needs their URLs; same stack).
 - Ring flyover: verify a steered drive up the ramp and onto the ring end to end; consider traffic entering from the ramps.
 - Stadium: an even larger footprint would need closing two grid roads; Eden's Burmese pagoda is not built.
-- Realism backlog done in the Nov 2026 pass (GOBT, building backs, trees/grass, kerbs, flyover, lamps, sound, movement); next candidates: Sealdah and Howrah forecourts, Howrah Bridge proportions, high-tier fps re-check.
+- Realism backlog done in the Nov 2026 pass (GOBT, building backs, trees/grass, kerbs, flyover, lamps, sound, movement); Dec 2026: Howrah paved forecourt + taxi ranks at Howrah and Sealdah, Howrah Bridge towers raised to 30 m in matte grey steel; high tier measured 53–61 fps at spawn, GOBT, metro, Eden, ghat, Howrah, Sealdah, day and night (first night frame after a time switch dips while shaders compile).
 - Narrow lanes only exist in 9 of 36 blocks (plots and districts reject the rest).
 
 ## Conventions
